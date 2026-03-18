@@ -75,7 +75,7 @@ export default function Home() {
               Contracts
             </a>
             <a
-              href="https://github.com/echointheopen/agentpass"
+              href="https://github.com/Wdustin1/agentpass"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 text-sm text-[#8B9AB2] hover:text-[#F0F6FF] transition-colors"
@@ -111,7 +111,7 @@ export default function Home() {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <a
-            href="https://github.com/echointheopen/agentpass"
+            href="https://github.com/Wdustin1/agentpass"
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#00E5FF] text-[#080C14] font-semibold text-sm hover:bg-[#00BCD4] transition-colors flex items-center justify-center gap-2"
@@ -428,7 +428,7 @@ export default function Home() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
-              href="https://github.com/echointheopen/agentpass"
+              href="https://github.com/Wdustin1/agentpass"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#1E2D40] text-sm text-[#F0F6FF] hover:border-[#2D4259] hover:bg-[#0F1623] transition-all"
@@ -472,7 +472,7 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-6">
             <a
-              href="https://github.com/echointheopen/agentpass"
+              href="https://github.com/Wdustin1/agentpass"
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-[#8B9AB2] hover:text-[#F0F6FF] transition-colors"
