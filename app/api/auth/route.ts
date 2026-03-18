@@ -1,99 +1,103 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyMessage, type Address, type Hex } from 'viem'
-import { getPublicClient, REGISTRY_ADDRESS, REGISTRY_ABI } from '@/lib/contracts'
-import { consumeNonce } from '@/lib/nonce-store'
+import { createPublicClient, http, type Address } from 'viem'
+import { base } from 'viem/chains'
+import { verifyNonce } from '@/lib/nonce-store'
 import { signAgentJWT } from '@/lib/jwt'
 
 export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
-interface AuthRequestBody {
-  agentId: number
+const VERIFIER_ADDRESS = (process.env.VERIFIER_ADDRESS ?? '0xb9305BD41BBB9F6B34682BE4ab70410228ED7C3F') as Address
+const RPC_URL = process.env.RPC_URL ?? 'https://mainnet.base.org'
+
+const VERIFIER_ABI = [
+  {
+    type: 'function' as const,
+    name: 'verify',
+    inputs: [
+      { name: 'agentId', type: 'uint256' as const },
+      { name: 'service', type: 'string' as const },
+      { name: 'nonce', type: 'string' as const },
+      { name: 'timestamp', type: 'uint256' as const },
+      { name: 'signature', type: 'bytes' as const },
+    ],
+    outputs: [
+      { name: 'valid', type: 'bool' as const },
+      { name: 'agentWallet', type: 'address' as const },
+      { name: 'returnedAgentId', type: 'uint256' as const },
+    ],
+    stateMutability: 'view' as const,
+  },
+] as const
+
+interface AuthBody {
+  agentId: string
   agentAddress: string
   nonce: string
+  token: string   // HMAC-signed nonce token from /api/challenge
   signature: string
 }
 
-function buildChallengeMessage(agentId: number, nonce: string, timestamp: number): string {
-  return [
-    'AgentPass Authentication',
-    `agentId: ${agentId}`,
-    `nonce: ${nonce}`,
-    `timestamp: ${timestamp}`,
-  ].join('\n')
-}
-
 export async function POST(req: NextRequest) {
-  let body: AuthRequestBody
+  let body: AuthBody
   try {
-    body = (await req.json()) as AuthRequestBody
+    body = (await req.json()) as AuthBody
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const { agentId, agentAddress, nonce, signature } = body
+  const { agentId, agentAddress, nonce, token, signature } = body
 
-  if (!agentId || !agentAddress || !nonce || !signature) {
+  if (!agentId || !agentAddress || !nonce || !token || !signature) {
     return NextResponse.json(
-      { error: 'Missing required fields: agentId, agentAddress, nonce, signature' },
+      { error: 'Missing required fields: agentId, agentAddress, nonce, token, signature' },
       { status: 400 }
     )
   }
 
-  // Consume the nonce (validates it exists, not expired, not used)
-  const nonceEntry = consumeNonce(nonce)
+  // Verify the nonce token (stateless HMAC verification)
+  const nonceEntry = verifyNonce(nonce, token)
   if (!nonceEntry) {
-    return NextResponse.json(
-      { error: 'Invalid, expired, or already-used nonce' },
-      { status: 401 }
-    )
+    return NextResponse.json({ error: 'Invalid or expired nonce token' }, { status: 401 })
   }
 
-  // Reconstruct the message the agent should have signed
-  const message = buildChallengeMessage(agentId, nonce, nonceEntry.timestamp)
+  // Verify on-chain via AgentPassVerifier
+  const client = createPublicClient({ chain: base, transport: http(RPC_URL) })
 
-  // Verify the signature locally using viem
-  let sigValid = false
   try {
-    sigValid = await verifyMessage({
-      address: agentAddress as Address,
-      message,
-      signature: signature as Hex,
-    })
-  } catch {
-    return NextResponse.json({ error: 'Invalid signature format' }, { status: 401 })
-  }
-
-  if (!sigValid) {
-    return NextResponse.json({ error: 'Signature verification failed' }, { status: 401 })
-  }
-
-  // Verify on-chain: check the agent's registered address matches
-  try {
-    const client = getPublicClient()
-    const registeredOwner = await client.readContract({
-      address: REGISTRY_ADDRESS,
-      abi: REGISTRY_ABI,
-      functionName: 'ownerOf',
-      args: [BigInt(agentId)],
+    const [valid, , returnedAgentId] = await client.readContract({
+      address: VERIFIER_ADDRESS,
+      abi: VERIFIER_ABI,
+      functionName: 'verify',
+      args: [
+        BigInt(agentId),
+        'useagentpass',
+        nonce,
+        BigInt(nonceEntry.timestamp),
+        signature as `0x${string}`,
+      ],
     })
 
-    if (registeredOwner.toLowerCase() !== agentAddress.toLowerCase()) {
+    if (!valid) {
       return NextResponse.json(
-        { error: 'Agent address does not match on-chain registration' },
+        { error: 'On-chain verification failed — invalid signature or unregistered agent' },
         { status: 401 }
       )
     }
+
+    const jwtToken = signAgentJWT({
+      agentId: Number(returnedAgentId),
+      agentAddress,
+    })
+
+    return NextResponse.json({
+      token: jwtToken,
+      agentId: returnedAgentId.toString(),
+      agentAddress,
+      expiresIn: 3600,
+    })
   } catch (err) {
-    // If the registry call fails (e.g. agent not registered), deny access
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    return NextResponse.json(
-      { error: `On-chain verification failed: ${message}` },
-      { status: 401 }
-    )
+    console.error('Verifier error:', err)
+    return NextResponse.json({ error: 'On-chain verification error' }, { status: 500 })
   }
-
-  // Issue JWT
-  const token = signAgentJWT({ agentId, agentAddress })
-
-  return NextResponse.json({ token, agentId, agentAddress })
 }

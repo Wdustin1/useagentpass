@@ -1,16 +1,11 @@
 import { NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
-import { storeNonce } from '@/lib/nonce-store'
+import { issueNonce } from '@/lib/nonce-store'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const nonce = randomUUID()
-  const timestamp = Math.floor(Date.now() / 1000)
-  const expiresAt = timestamp + 300 // 5 minutes
+  const { nonce, timestamp, expiresAt, token } = issueNonce()
 
-  storeNonce({ nonce, timestamp, expiresAt, used: false })
-
-  return NextResponse.json({ nonce, timestamp, expiresAt })
+  return NextResponse.json({ nonce, timestamp, expiresAt, token })
 }
