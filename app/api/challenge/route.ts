@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { storeNonce } from '@/lib/nonce-store'
 
 export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const nonce = randomUUID()
