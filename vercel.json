@@ -1,0 +1,8 @@
+{
+  "env": {
+    "REGISTRY_ADDRESS": "0x159E776Dc47C745a4a78857C3ca37CdEEbbb8C84",
+    "VERIFIER_ADDRESS": "0xb9305BD41BBB9F6B34682BE4ab70410228ED7C3F",
+    "RPC_URL": "https://mainnet.base.org",
+    "JWT_SECRET": "agentpass-prod-secret-replace-me"
+  }
+}
