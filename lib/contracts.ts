@@ -8,21 +8,77 @@ export const RPC_URL = process.env.RPC_URL ?? 'https://mainnet.base.org'
 export const REGISTRY_ABI = [
   {
     inputs: [{ internalType: 'uint256', name: 'agentId', type: 'uint256' }],
-    name: 'ownerOf',
-    outputs: [{ internalType: 'address', name: '', type: 'address' }],
+    name: 'register',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { internalType: 'address', name: 'agentWallet', type: 'address' },
+      { internalType: 'string', name: 'scope', type: 'string' },
+      { internalType: 'uint256', name: 'expiresAt', type: 'uint256' },
+    ],
+    name: 'issueCredential',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { internalType: 'address', name: 'agentWallet', type: 'address' },
+      { internalType: 'string', name: 'scope', type: 'string' },
+    ],
+    name: 'hasCredential',
+    outputs: [{ internalType: 'bool', name: '', type: 'bool' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { internalType: 'address', name: 'agentWallet', type: 'address' },
+      { internalType: 'string', name: 'scope', type: 'string' },
+    ],
+    name: 'getCredential',
+    outputs: [
+      {
+        components: [
+          { internalType: 'address', name: 'issuer', type: 'address' },
+          { internalType: 'string', name: 'scope', type: 'string' },
+          { internalType: 'uint256', name: 'issuedAt', type: 'uint256' },
+          { internalType: 'uint256', name: 'expiresAt', type: 'uint256' },
+          { internalType: 'bool', name: 'revoked', type: 'bool' },
+        ],
+        internalType: 'struct AgentPassRegistry.Credential',
+        name: '',
+        type: 'tuple',
+      },
+    ],
     stateMutability: 'view',
     type: 'function',
   },
   {
     inputs: [{ internalType: 'uint256', name: 'agentId', type: 'uint256' }],
-    name: 'getAgent',
-    outputs: [
-      { internalType: 'address', name: 'owner', type: 'address' },
-      { internalType: 'string', name: 'metadata', type: 'string' },
-      { internalType: 'bool', name: 'active', type: 'bool' },
-    ],
+    name: 'getAgentWallet',
+    outputs: [{ internalType: 'address', name: '', type: 'address' }],
     stateMutability: 'view',
     type: 'function',
+  },
+  {
+    inputs: [{ internalType: 'address', name: 'wallet', type: 'address' }],
+    name: 'getAgentId',
+    outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: 'uint256', name: 'agentId', type: 'uint256' },
+      { indexed: true, internalType: 'address', name: 'wallet', type: 'address' },
+    ],
+    name: 'AgentRegistered',
+    type: 'event',
   },
 ] as const
 
@@ -30,22 +86,17 @@ export const VERIFIER_ABI = [
   {
     inputs: [
       { internalType: 'uint256', name: 'agentId', type: 'uint256' },
-      { internalType: 'address', name: 'agentAddress', type: 'address' },
-      { internalType: 'bytes32', name: 'challenge', type: 'bytes32' },
+      { internalType: 'string', name: 'service', type: 'string' },
+      { internalType: 'string', name: 'nonce', type: 'string' },
+      { internalType: 'uint256', name: 'timestamp', type: 'uint256' },
       { internalType: 'bytes', name: 'signature', type: 'bytes' },
     ],
-    name: 'verifyAgentSignature',
-    outputs: [{ internalType: 'bool', name: '', type: 'bool' }],
-    stateMutability: 'view',
-    type: 'function',
-  },
-  {
-    inputs: [
-      { internalType: 'uint256', name: 'agentId', type: 'uint256' },
-      { internalType: 'address', name: 'agentAddress', type: 'address' },
+    name: 'verify',
+    outputs: [
+      { internalType: 'bool', name: 'valid', type: 'bool' },
+      { internalType: 'address', name: 'agentWallet', type: 'address' },
+      { internalType: 'uint256', name: 'returnedAgentId', type: 'uint256' },
     ],
-    name: 'isValidAgent',
-    outputs: [{ internalType: 'bool', name: '', type: 'bool' }],
     stateMutability: 'view',
     type: 'function',
   },

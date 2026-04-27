@@ -33,8 +33,7 @@ export async function GET(req: Request) {
   })
 }`
 
-const REGISTRY_ADDRESS = '0x159E776Dc47C745a4a78857C3ca37CdEEbbb8C84'
-const VERIFIER_ADDRESS = '0xb9305BD41BBB9F6B34682BE4ab70410228ED7C3F'
+import { REGISTRY_ADDRESS, VERIFIER_ADDRESS } from '@/lib/contracts'
 
 export default function Home() {
   return (
